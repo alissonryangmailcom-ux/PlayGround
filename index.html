@@ -34,57 +34,63 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.setClearColor(0x87918a,1);
 document.body.prepend(renderer.domElement);
 // Procedural studio-like environment for strong physical-metal reflections
-const pmrem=new THREE.PMREMGenerator(renderer);const envScene=new THREE.Scene();envScene.background=new THREE.Color(0xb7c2bc);const skyLight=new THREE.Mesh(new THREE.SphereGeometry(20,32,16),new THREE.MeshBasicMaterial({color:0xdde5dc,side:THREE.BackSide}));envScene.add(skyLight);const reflectionStrip=new THREE.Mesh(new THREE.BoxGeometry(18,1.4,1),new THREE.MeshBasicMaterial({color:0xffffff}));reflectionStrip.position.set(0,8,-10);envScene.add(reflectionStrip);scene.environment=pmrem.fromScene(envScene,.04).texture;
+const pmrem=new THREE.PMREMGenerator(renderer);const envScene=new THREE.Scene();envScene.background=new THREE.Color(0xb7c2bc);const skyLight=new THREE.Mesh(new THREE.SphereGeometry(20,32,16),new THREE.MeshBasicMaterial({color:0xdde5dc,side:THREE.BackSide}));envScene.add(skyLight);const reflectionStrip=new THREE.Mesh(new THREE.BoxGeometry(18,1.4,1),new THREE.MeshBasicMaterial({color:0xffffff}));reflectionStrip.position.set(0,8,-10);envScene.add(reflectionStrip);
 
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x87918a);scene.fog=new THREE.FogExp2(0x69736d,.011);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x87918a);scene.fog=new THREE.FogExp2(0x69736d,.011);scene.environment=pmrem.fromScene(envScene,.04).texture;
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.05,350);camera.position.set(0,1.72,19);
 scene.add(new THREE.HemisphereLight(0xd1ddd9,0x30352f,1.55));
 const sun=new THREE.DirectionalLight(0xffe2ae,3.5);sun.position.set(-28,38,16);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-38;sun.shadow.camera.right=38;sun.shadow.camera.top=38;sun.shadow.camera.bottom=-38;sun.shadow.bias=-.00018;scene.add(sun);
 
 function canvasTex(kind){
  const s=512,c=document.createElement('canvas');c.width=c.height=s;const g=c.getContext('2d');
- g.fillStyle=kind==='road'?'#303532':kind==='wall'?'#73776d':'#3a403b';g.fillRect(0,0,s,s);
- const im=g.createImageData(s,s);const base=kind==='road'?[48,53,50]:kind==='wall'?[115,119,109]:[58,64,59];for(let i=0;i<im.data.length;i+=4){const n=(Math.random()-.5)*20;im.data[i]=Math.max(0,base[0]+n);im.data[i+1]=Math.max(0,base[1]+n);im.data[i+2]=Math.max(0,base[2]+n);im.data[i+3]=255}g.putImageData(im,0,0);
+ const palettes={road:['#303532',[48,53,50]],wall:['#73776d',[115,119,109]],ground:['#292d28',[48,49,42]],steel:['#303632',[48,54,50]],rust:['#62483b',[98,72,59]],hazard:['#c69b3d',[185,145,52]],fabric:['#353b32',[54,60,50]],wood:['#66583f',[102,84,57]],paint:['#3b4741',[58,70,63]]};
+ const [color,base]=palettes[kind]||palettes.ground;g.fillStyle=color;g.fillRect(0,0,s,s);
+ const im=g.createImageData(s,s);for(let i=0;i<im.data.length;i+=4){const n=(Math.random()-.5)*(kind==='fabric'?34:kind==='wall'?30:22);im.data[i]=Math.max(0,base[0]+n);im.data[i+1]=Math.max(0,base[1]+n);im.data[i+2]=Math.max(0,base[2]+n);im.data[i+3]=255}g.putImageData(im,0,0);
  if(kind==='road'){g.strokeStyle='#c7b97855';g.setLineDash([38,32]);g.lineWidth=5;g.beginPath();g.moveTo(s/2,0);g.lineTo(s/2,s);g.stroke();}
- if(kind==='wall')for(let x=0;x<s;x+=128){g.strokeStyle='#30342f55';g.lineWidth=3;g.beginPath();g.moveTo(x,0);g.lineTo(x,s);g.stroke()}
- for(let i=0;i<180;i++){g.fillStyle=`rgba(20,22,20,${Math.random()*.16})`;g.fillRect(Math.random()*s,Math.random()*s,1+Math.random()*3,1+Math.random()*3)}
- const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(kind==='road'?12:8,kind==='road'?30:8);t.anisotropy=renderer.capabilities.getMaxAnisotropy();t.colorSpace=THREE.SRGBColorSpace;return t;
+ if(kind==='wall'){for(let y=0;y<s;y+=64){g.strokeStyle='#30342f66';g.lineWidth=3;g.beginPath();g.moveTo(0,y);g.lineTo(s,y);g.stroke()}for(let y=0;y<s;y+=128)for(let x=(y/128%2)*64;x<s;x+=128){g.beginPath();g.moveTo(x,y);g.lineTo(x,y+64);g.stroke()}}
+ if(kind==='steel'||kind==='paint'||kind==='rust'){g.strokeStyle=kind==='rust'?'#291e1899':'#11171399';g.lineWidth=5;for(let y=20;y<s;y+=128){g.beginPath();g.moveTo(0,y);g.lineTo(s,y);g.stroke()}for(let y=30;y<s;y+=128)for(const x of [24,s-24]){g.fillStyle='#b8b9a044';g.beginPath();g.arc(x,y,5,0,Math.PI*2);g.fill()}}
+ if(kind==='hazard'){g.save();g.translate(-150,0);g.rotate(-.65);g.fillStyle='#24251f66';for(let x=0;x<s*2;x+=68)g.fillRect(x,0,30,s*2);g.restore()}
+ if(kind==='fabric'){for(let i=0;i<95;i++){g.fillStyle=['#202820','#596047','#777254','#29352c'][i%4]+'aa';g.beginPath();g.ellipse(Math.random()*s,Math.random()*s,12+Math.random()*35,8+Math.random()*23,Math.random()*Math.PI,0,Math.PI*2);g.fill()}}
+ if(kind==='wood'){g.strokeStyle='#342c2077';for(let y=18;y<s;y+=26){g.lineWidth=1+Math.random()*3;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(130,y+8,360,y-8,s,y+3);g.stroke()}}
+ if(kind==='ground'||kind==='road'||kind==='wall'||kind==='rust')for(let i=0;i<230;i++){g.fillStyle=`rgba(${kind==='rust'?'151,72,35':'20,22,20'},${Math.random()*.22})`;g.fillRect(Math.random()*s,Math.random()*s,1+Math.random()*5,1+Math.random()*4)}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(kind==='road'?12:kind==='wall'?3:kind==='ground'?12:kind==='fabric'?2:kind==='wood'?1:4,kind==='road'?30:kind==='wall'?3:kind==='ground'?18:kind==='fabric'?2:kind==='wood'?1:4);t.anisotropy=renderer.capabilities.getMaxAnisotropy();t.colorSpace=THREE.SRGBColorSpace;return t;
 }
-const roadMat=new THREE.MeshStandardMaterial({map:canvasTex('road'),roughness:.38,metalness:.04});
-const groundMat=new THREE.MeshStandardMaterial({color:0x252b27,roughness:.92});
+const roadMat=new THREE.MeshStandardMaterial({map:canvasTex('road'),roughness:.92,metalness:0});
+const groundMat=new THREE.MeshStandardMaterial({map:canvasTex('ground'),color:0x777777,roughness:1,metalness:0});
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,180),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 const road=new THREE.Mesh(new THREE.PlaneGeometry(28,180),roadMat);road.rotation.x=-Math.PI/2;road.position.y=.008;road.receiveShadow=true;scene.add(road);
 
-const wallMat=new THREE.MeshStandardMaterial({map:canvasTex('wall'),roughness:.82});
+const wallMat=new THREE.MeshStandardMaterial({map:canvasTex('wall'),roughness:.9,metalness:0});
 function box(w,h,d,x,y,z,mat=wallMat,rx=0,ry=0,rz=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=m.receiveShadow=true;scene.add(m);return m}
 
 // Ruined industrial district: original geometry, dense landmarks and readable lanes
 for(let i=0;i<24;i++){const z=-76+i*7.4;const side=i%2?-1:1;const x=side*(16+Math.random()*5);const w=7+Math.random()*4,h=9+Math.random()*14,d=8+Math.random()*4;
  box(w,h,d,x,h/2,z,wallMat,0,(side<0?.02:-.02),0);
- for(let yy=2.2;yy<h-1;yy+=3){for(let xx=-w/2+1.1;xx<w/2-.8;xx+=2.2){if(Math.random()<.68){const win=new THREE.Mesh(new THREE.BoxGeometry(1.12,1.25,.08),new THREE.MeshStandardMaterial({color:Math.random()<.18?0x9a895f:0x17201f,roughness:.2,metalness:.35,emissive:Math.random()<.12?0x78623c:0x000000,emissiveIntensity:.12}));win.position.set(x-side*(w/2+.01),yy,z+xx);win.rotation.y=side>0?Math.PI/2:-Math.PI/2;scene.add(win)}}}
+ for(let yy=2.2;yy<h-1;yy+=3){for(let xx=-w/2+1.1;xx<w/2-.8;xx+=2.2){if(Math.random()<.68){const win=new THREE.Mesh(new THREE.BoxGeometry(1.12,1.25,.08),new THREE.MeshStandardMaterial({color:Math.random()<.18?0x9a895f:0x17201f,roughness:.58,metalness:0,emissive:Math.random()<.12?0x78623c:0x000000,emissiveIntensity:.12}));win.position.set(x-side*(w/2+.01),yy,z+xx);win.rotation.y=side>0?Math.PI/2:-Math.PI/2;scene.add(win)}}}
  if(i%4===0){box(w+.6,.45,.35,x,h+.12,z+d/2+.2,new THREE.MeshStandardMaterial({color:0x4b5049,roughness:.75}))}
 }
 
-function vehicle(x,z,rot=0,color=0x3e4641){const g=new THREE.Group();const mat=new THREE.MeshStandardMaterial({color,metalness:.55,roughness:.42});
+function vehicle(x,z,rot=0,color=0x3e4641){const g=new THREE.Group();const mat=new THREE.MeshStandardMaterial({map:canvasTex('paint'),color,metalness:.82,roughness:.28,envMapIntensity:2.2});
  box(4.2,.9,7.4,x,.95,z,mat,0,rot,0);box(3.7,1.15,3.4,x,1.84,z-.5,mat,0,rot,0);
  for(const sx of [-1.85,1.85])for(const sz of [-2.4,2.4]){const tire=new THREE.Mesh(new THREE.CylinderGeometry(.76,.76,.42,20),new THREE.MeshStandardMaterial({color:0x090a09,roughness:.9}));tire.rotation.z=Math.PI/2;tire.position.set(x+sx,.72,z+sz);tire.castShadow=true;g.add(tire)}
  scene.add(g);return g}
 vehicle(-8,-10,0,.45);vehicle(9,-31,.8,0x55584f);vehicle(-7,-48,-.25,0x303936);
 
-function sand(x,z,rot=0){for(let i=0;i<7;i++){const m=new THREE.Mesh(new THREE.CapsuleGeometry(.38,1.15,5,10),new THREE.MeshStandardMaterial({color:0x777557,roughness:.95}));m.position.set(x+i*.82*Math.cos(rot),.4,z+i*.82*Math.sin(rot));m.rotation.z=Math.PI/2;m.rotation.y=rot;m.castShadow=true;m.receiveShadow=true;scene.add(m)}}
+const sandbagMat=new THREE.MeshStandardMaterial({map:canvasTex('fabric'),color:0x777557,roughness:1,metalness:0});
+function sand(x,z,rot=0){for(let i=0;i<7;i++){const m=new THREE.Mesh(new THREE.CapsuleGeometry(.38,1.15,5,10),sandbagMat);m.position.set(x+i*.82*Math.cos(rot),.4,z+i*.82*Math.sin(rot));m.rotation.z=Math.PI/2;m.rotation.y=rot;m.castShadow=true;m.receiveShadow=true;scene.add(m)}}
 sand(-10,-4,-.08);sand(8,-36,.04);sand(-11,-61,.12);
 
 for(const z of [-18,-39,5,-63]){const poleMat=new THREE.MeshStandardMaterial({color:0x242925,metalness:.7,roughness:.35});box(.13,7,.13,-15,3.5,z,poleMat);const bulb=new THREE.PointLight(0xffb369,4.5,16,2);bulb.position.set(-14,6.8,z);scene.add(bulb);box(1.7,.16,.55,-14,6.7,z,new THREE.MeshStandardMaterial({color:0x343932,emissive:0xffaa55,emissiveIntensity:.12,metalness:.6,roughness:.3}))}
 
 // Dense environmental modeling: containers, checkpoint barriers, power infrastructure and roadside cover
-const darkSteel=new THREE.MeshStandardMaterial({color:0x252b28,metalness:.72,roughness:.42});
-const rustSteel=new THREE.MeshStandardMaterial({color:0x65483a,metalness:.58,roughness:.62});
-const hazard=new THREE.MeshStandardMaterial({color:0xc69b3d,roughness:.75});
-function addContainer(x,z,rot=0,color=0x3d4e48){const m=new THREE.MeshStandardMaterial({color,metalness:.48,roughness:.55});box(6.1,2.55,2.35,x,1.28,z,m,0,rot,0);for(let i=-2;i<=2;i++)box(.08,2.62,.12,x+i*1.15*Math.cos(rot),1.28,z+i*1.15*Math.sin(rot),darkSteel,0,rot,0);box(.09,2.55,.12,x-3.02*Math.cos(rot),1.28,z-3.02*Math.sin(rot),darkSteel,0,rot,0)}
+const darkSteel=new THREE.MeshStandardMaterial({map:canvasTex('steel'),color:0xaaaaaa,metalness:1,roughness:.2,envMapIntensity:2.8});
+const rustSteel=new THREE.MeshStandardMaterial({map:canvasTex('rust'),color:0xaaaaaa,metalness:.78,roughness:.38,envMapIntensity:1.8});
+const hazard=new THREE.MeshStandardMaterial({map:canvasTex('hazard'),roughness:.82,metalness:0});
+function addContainer(x,z,rot=0,color=0x3d4e48){const m=new THREE.MeshStandardMaterial({map:canvasTex('paint'),color,metalness:.88,roughness:.25,envMapIntensity:2.4});box(6.1,2.55,2.35,x,1.28,z,m,0,rot,0);for(let i=-2;i<=2;i++)box(.08,2.62,.12,x+i*1.15*Math.cos(rot),1.28,z+i*1.15*Math.sin(rot),darkSteel,0,rot,0);box(.09,2.55,.12,x-3.02*Math.cos(rot),1.28,z-3.02*Math.sin(rot),darkSteel,0,rot,0)}
 addContainer(-12,-22,.08,0x40534d);addContainer(12,-57,-.12,0x5a5949);addContainer(-11,-67,.03,0x4b4438);
 
 // Detailed building facades and rooftop equipment
-for(let i=0;i<24;i++){const z=-76+i*7.4,side=i%2?-1:1,x=side*(16+Math.random()*5),w=7+Math.random()*4,h=9+Math.random()*14,d=8+Math.random()*4;box(w,h,d,x,h/2,z,wallMat,0,(side<0?.02:-.02),0);box(w+.8,.38,d+.25,x,h+.12,z,darkSteel);box(.18,1.9,d+.35,x-side*(w/2+.48),h+.9,z,darkSteel);if(i%2===0){box(1.5,.8,1.8,x-side*.8,h+.55,z-.8,rustSteel);box(.12,2.8,.12,x+side*1.5,h+1.5,z+.3,darkSteel)}for(let yy=2.2;yy<h-1;yy+=3)for(let xx=-w/2+1.1;xx<w/2-.8;xx+=2.2)if(Math.random()<.68){const win=new THREE.Mesh(new THREE.BoxGeometry(1.12,1.25,.08),new THREE.MeshStandardMaterial({color:Math.random()<.18?0x9a895f:0x17201f,roughness:.2,metalness:.35,emissive:Math.random()<.12?0x78623c:0x000000,emissiveIntensity:.12}));win.position.set(x-side*(w/2+.01),yy,z+xx);win.rotation.y=side>0?Math.PI/2:-Math.PI/2;scene.add(win)}if(i%4===0)box(w+.6,.45,.35,x,h+.12,z+d/2+.2,new THREE.MeshStandardMaterial({color:0x4b5049,roughness:.75}))}
+for(let i=0;i<24;i++){const z=-76+i*7.4,side=i%2?-1:1,x=side*(16+Math.random()*5),w=7+Math.random()*4,h=9+Math.random()*14,d=8+Math.random()*4;box(w,h,d,x,h/2,z,wallMat,0,(side<0?.02:-.02),0);box(w+.8,.38,d+.25,x,h+.12,z,darkSteel);box(.18,1.9,d+.35,x-side*(w/2+.48),h+.9,z,darkSteel);if(i%2===0){box(1.5,.8,1.8,x-side*.8,h+.55,z-.8,rustSteel);box(.12,2.8,.12,x+side*1.5,h+1.5,z+.3,darkSteel)}for(let yy=2.2;yy<h-1;yy+=3)for(let xx=-w/2+1.1;xx<w/2-.8;xx+=2.2)if(Math.random()<.68){const win=new THREE.Mesh(new THREE.BoxGeometry(1.12,1.25,.08),new THREE.MeshStandardMaterial({color:Math.random()<.18?0x9a895f:0x17201f,roughness:.58,metalness:0,emissive:Math.random()<.12?0x78623c:0x000000,emissiveIntensity:.12}));win.position.set(x-side*(w/2+.01),yy,z+xx);win.rotation.y=side>0?Math.PI/2:-Math.PI/2;scene.add(win)}if(i%4===0)box(w+.6,.45,.35,x,h+.12,z+d/2+.2,new THREE.MeshStandardMaterial({color:0x4b5049,roughness:.75}))}
 
 // Barriers, utility poles, overhead cables and road drainage
 for(let z=-8;z>-74;z-=14)for(const sx of [-5.5,5.5]){box(2.6,1.05,.55,sx,.53,z,rustSteel);box(.38,.75,.62,sx-1.12,1.15,z,hazard);box(.38,.75,.62,sx+1.12,1.15,z,hazard)}
@@ -93,7 +99,7 @@ for(let z=18;z>-84;z-=7)box(.12,.018,3.5,0,.025,z,new THREE.MeshStandardMaterial
 for(let z=-12;z>-76;z-=16){box(6,.06,.16,-12,.05,z,darkSteel);for(let i=0;i<5;i++)box(.07,.08,1.8,-12,.09,z-1+i*.38,darkSteel)}
 
 // Supply crates and dry roadside vegetation
-function crate(x,z){const mat=new THREE.MeshStandardMaterial({color:0x665c43,roughness:.82});box(1.7,1.35,1.7,x,.68,z,mat);for(const yy of [.18,1.18])box(1.78,.09,1.78,x,yy,z,darkSteel);for(const xx of [-.75,.75])box(.09,1.42,1.78,x+xx,.68,z,darkSteel)}
+function crate(x,z){const mat=new THREE.MeshStandardMaterial({map:canvasTex('wood'),color:0x777777,roughness:.92,metalness:0});box(1.7,1.35,1.7,x,.68,z,mat);for(const yy of [.18,1.18])box(1.78,.09,1.78,x,yy,z,darkSteel);for(const xx of [-.75,.75])box(.09,1.42,1.78,x+xx,.68,z,darkSteel)}
 crate(-7,-18);crate(-8.8,-19.3);crate(9,-26);crate(11,-27.2);crate(-10,-54);crate(7,-71);
 for(let i=0;i<90;i++){const side=i%2?-1:1,x=side*(14+Math.random()*10),z=-80+Math.random()*108;if(Math.random()<.7){const stalk=new THREE.Mesh(new THREE.CylinderGeometry(.018,.035,.3+Math.random()*1.1,5),new THREE.MeshStandardMaterial({color:0x5f6243,roughness:1}));stalk.position.set(x,.2+stalk.geometry.parameters.height/2,z);stalk.rotation.z=(Math.random()-.5)*.35;stalk.castShadow=true;scene.add(stalk)}}
 
@@ -102,7 +108,7 @@ for(let i=0;i<180;i++){const d=new THREE.Mesh(new THREE.IcosahedronGeometry(.05+
 const smoke=[];for(let k=0;k<2;k++)for(let i=0;i<18;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.35+Math.random()*.65,8,6),new THREE.MeshStandardMaterial({color:k?0x444946:0x363a37,transparent:true,opacity:.12,depthWrite:false}));s.position.set(k?-11:10,1+Math.random()*5,k?-31:-48);scene.add(s);smoke.push(s)}
 
 // Weapon viewmodel — detailed modular rifle, optics, controls and accessories
-const gun=new THREE.Group(),gunMetal=new THREE.MeshStandardMaterial({color:0x202423,metalness:1,roughness:.12,envMapIntensity:2.4}),gunPoly=new THREE.MeshStandardMaterial({color:0x343936,metalness:.22,roughness:.44,envMapIntensity:1.6}),gunDark=new THREE.MeshStandardMaterial({color:0x111412,metalness:.7,roughness:.32}),rubber=new THREE.MeshStandardMaterial({color:0x171a18,roughness:.85});
+const gun=new THREE.Group(),gunMetal=new THREE.MeshStandardMaterial({color:0x202423,metalness:1,roughness:.1,envMapIntensity:3}),gunPoly=new THREE.MeshStandardMaterial({color:0x343936,metalness:0,roughness:.78}),gunDark=new THREE.MeshStandardMaterial({color:0x111412,metalness:.95,roughness:.24,envMapIntensity:2.5}),rubber=new THREE.MeshStandardMaterial({color:0x171a18,roughness:.95,metalness:0});
 function gb(w,h,d,x,y,z,mat=gunMetal){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;gun.add(m);return m}
 gb(.25,.16,1.42,.28,-.18,-.72);gb(.12,.11,1.1,.28,-.04,-1.46);gb(.1,.16,.38,.28,.03,-1.98);gb(.22,.33,.62,.28,-.38,-.62,gunPoly);gb(.28,.12,.78,.28,-.23,-.12,gunPoly);
 for(let i=0;i<8;i++)gb(.12,.025,.035,.28,.06,-.48-i*.12);
@@ -128,7 +134,7 @@ for(const side of [-1,1]){const edge=new THREE.Mesh(new THREE.TorusGeometry(.063
 
 
 // Character model and tactical AI
-const enemyMat=new THREE.MeshStandardMaterial({color:0x242e29,roughness:.7}),armorMat=new THREE.MeshStandardMaterial({color:0x364039,roughness:.55,metalness:.12}),skin=new THREE.MeshStandardMaterial({color:0x766858,roughness:.72}),fabric=new THREE.MeshStandardMaterial({color:0x1b211e,roughness:.88});
+const camoTex=canvasTex('fabric');const enemyMat=new THREE.MeshStandardMaterial({map:camoTex,color:0x777777,roughness:.95,metalness:0}),armorMat=new THREE.MeshStandardMaterial({map:camoTex,color:0x777777,roughness:.9,metalness:0}),skin=new THREE.MeshStandardMaterial({color:0x766858,roughness:.82,metalness:0}),fabric=new THREE.MeshStandardMaterial({map:camoTex,color:0x777777,roughness:1,metalness:0});
 const enemies=[],particles=[];
 function spawnEnemy(i){const e=new THREE.Group();
  for(const sx of [-.22,.22]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.11,.62,4,8),enemyMat);leg.position.set(sx,.55,0);leg.castShadow=true;e.add(leg)}
@@ -150,6 +156,9 @@ function spawnEnemy(i){const e=new THREE.Group();
   const chemlight=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.08,8),new THREE.MeshStandardMaterial({color:0x88b9a1,emissive:0x2d8e73,emissiveIntensity:.8}));chemlight.position.set(-.43,1.28,.35);e.add(chemlight);
   e.position.set((i%2?-1:1)*(3+Math.random()*9),0,-18-Math.random()*48);e.userData={hp:3,phase:Math.random()*6,hit:0,state:'patrol',fire:1+Math.random()*2};scene.add(e);enemies.push(e)}
 for(let i=0;i<12;i++)spawnEnemy(i);
+
+// Keep the environment reflection restricted to clearly metallic surfaces.
+scene.traverse(object=>{if(!object.isMesh)return;const materials=Array.isArray(object.material)?object.material:[object.material];for(const material of materials){if(material&&'envMapIntensity'in material)material.envMapIntensity=(material.metalness??0)>=.7?(material.envMapIntensity||1):0}});
 
 const keys={},ray=new THREE.Raycaster();let yaw=0,pitch=0,ammo=30,reserve=180,kills=0,hp=100,reloading=false,lastShot=0,mouseDown=false,touchFire=false,stamina=100,dead=false,mission=false;
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='r')reload();if(e.key==='Escape')togglePause()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
