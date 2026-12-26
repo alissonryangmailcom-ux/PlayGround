@@ -38,25 +38,54 @@ const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,350);came
 const hemi=new THREE.HemisphereLight(0xbfcbd0,0x34382f,1.25);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe7b5,3.2);sun.position.set(-25,35,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35;sun.shadow.bias=-.0002;scene.add(sun);
 
-function tex(type){const s=512,c=document.createElement('canvas');c.width=c.height=s;const g=c.getContext('2d');g.fillStyle=type==='road'?'#303431':type==='concrete'?'#77786f':'#6a684f';g.fillRect(0,0,s,s);for(let i=0;i<8000;i++){const v=30+Math.random()*55;g.fillStyle=`rgba(${v},${v},${v*.91},${Math.random()*.16})`;g.fillRect(Math.random()*s,Math.random()*s,1+Math.random()*3,1+Math.random()*3)}if(type==='road'){g.strokeStyle='#aeb09c55';g.setLineDash([30,28]);g.lineWidth=4;g.beginPath();g.moveTo(0,s*.5);g.lineTo(s,s*.5);g.stroke()}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(type==='road'?18:8,18);return t}
-const roadMat=new THREE.MeshStandardMaterial({map:tex('road'),roughness:.24,metalness:.12});
+function tex(type){
+ const s=512,c=document.createElement('canvas');c.width=c.height=s;
+ const g=c.getContext('2d');
+ const base=type==='road'?['#303431','#272b29']:type==='concrete'?['#77786f','#66685f']:['#6a684f','#59594a'];
+ g.fillStyle=base[0];g.fillRect(0,0,s,s);
+ const image=g.createImageData(s,s);for(let i=0;i<image.data.length;i+=4){const n=(Math.random()-.5)*28;image.data[i]=Math.max(0,parseInt(base[0].slice(1,3),16)+n);image.data[i+1]=Math.max(0,parseInt(base[0].slice(3,5),16)+n);image.data[i+2]=Math.max(0,parseInt(base[0].slice(5,7),16)+n);image.data[i+3]=255}g.putImageData(image,0,0);
+ if(type==='road'||type==='concrete'){for(let i=0;i<220;i++){g.beginPath();g.strokeStyle=`rgba(20,22,21,${.08+Math.random()*.12})`;g.lineWidth=.5+Math.random()*2;let x=Math.random()*s,y=Math.random()*s;g.moveTo(x,y);for(let j=0;j<8;j++){x+=(Math.random()-.5)*28;y+=(Math.random()-.5)*28;g.lineTo(x,y)}g.stroke()}}
+ if(type==='road'){g.strokeStyle='#b8b7a855';g.setLineDash([34,28]);g.lineWidth=4;g.beginPath();g.moveTo(s*.5,0);g.lineTo(s*.5,s);g.stroke();for(let i=0;i<4;i++){g.strokeStyle='rgba(10,12,11,.25)';g.beginPath();g.moveTo(36+i*118,0);g.lineTo(36+i*118,s);g.stroke()}}
+ if(type==='concrete'){for(let i=0;i<3;i++){g.strokeStyle='rgba(35,38,35,.35)';g.lineWidth=3;g.beginPath();g.moveTo(i*s/3,0);g.lineTo(i*s/3,s);g.moveTo(0,i*s/3);g.lineTo(s,i*s/3);g.stroke()}}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=renderer.capabilities.getMaxAnisotropy();t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(type==='road'?18:8,18);return t}
+const roadMat=new THREE.MeshStandardMaterial({map:tex('road'),roughness:.28,metalness:.08});
 const road=new THREE.Mesh(new THREE.PlaneGeometry(34,180),roadMat);road.rotation.x=-Math.PI/2;road.receiveShadow=true;scene.add(road);
 
 const concrete=new THREE.MeshStandardMaterial({map:tex('concrete'),roughness:.75});
 function box(w,h,d,x,y,z,mat=concrete,rx=0,ry=0,rz=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=m.receiveShadow=true;scene.add(m);return m}
 box(180,.2,180,0,-.12,0,new THREE.MeshStandardMaterial({color:0x252927,roughness:.9}));
-for(let i=0;i<22;i++){const z=-70+i*7,x=i%2? -14-Math.random()*10:14+Math.random()*10,h=7+Math.random()*16;box(6,h,6,x,h/2,z,new THREE.MeshStandardMaterial({color:i%3?0x555a56:0x68675d,roughness:.82}));for(let y=2;y<h;y+=3){for(let xx=-2;xx<=2;xx+=2){if(Math.random()<.55){const win=new THREE.Mesh(new THREE.PlaneGeometry(1.1,1.5),new THREE.MeshBasicMaterial({color:Math.random()<.25?0x8c9a78:0x151918}));win.position.set(x+(i%2?-3.03:3.03),y,z+(xx*.8));win.rotation.y=i%2?Math.PI/2:-Math.PI/2;scene.add(win)}}}}
+const buildingMat=new THREE.MeshStandardMaterial({map:tex('concrete'),roughness:.82,metalness:.03});
+for(let i=0;i<22;i++){
+ const z=-70+i*7,x=i%2?-14-Math.random()*10:14+Math.random()*10,h=8+Math.random()*16,w=6+Math.random()*3,d=6+Math.random()*3;
+ const building=box(w,h,d,x,h/2,z,buildingMat);
+ for(let y=2.2;y<h-1;y+=3.1){
+  for(let xx=-w/2+1.1;xx<w/2-.5;xx+=2.2){
+   if(Math.random()<.72){
+    const face=i%2? -1:1;
+    const win=new THREE.Mesh(new THREE.BoxGeometry(1.15,.18,1.45),new THREE.MeshStandardMaterial({color:Math.random()<.22?0x9a8a62:0x171c1b,roughness:.18,metalness:.25,emissive:Math.random()<.12?0x9a7841:0x000000,emissiveIntensity:.15}));
+    win.position.set(x+face*(w/2+.012),y,z+xx);win.rotation.y=i%2?Math.PI/2:-Math.PI/2;scene.add(win);
+   }
+  }
+ }
+ if(i%3===0){box(w+.6,.45,.35,x,h+.12,z+d/2+.12,new THREE.MeshStandardMaterial({color:0x454943,roughness:.7}));}
+ for(let j=0;j<3;j++)if(Math.random()<.65){box(.12,2.8,.12,x+(Math.random()-.5)*w,h+1.4,z+(Math.random()-.5)*d,new THREE.MeshStandardMaterial({color:0x353934,metalness:.6,roughness:.4}))}
+}
 
 // wrecked vehicles
 function vehicle(x,z,color=0x26302d){
- const mat=new THREE.MeshStandardMaterial({color,metalness:.45,roughness:.55});
- const body=box(4.2,1,8,x,1.15,z,mat);
- box(3.7,.9,3.8,x,2.1,z+.2,new THREE.MeshStandardMaterial({color:0x1a211f,metalness:.35,roughness:.45}));
- for(const sx of [-2.15,2.15])for(const sz of [-2.5,2.5]){
-  const w=new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,.42,18),new THREE.MeshStandardMaterial({color:0x090a09,roughness:.8}));
-  w.rotation.z=Math.PI/2;w.position.set(x+sx,0.75,z+sz);w.castShadow=true;scene.add(w);
+ const group=new THREE.Group();scene.add(group);const mat=new THREE.MeshStandardMaterial({color,metalness:.48,roughness:.46});
+ const body=new THREE.Mesh(new THREE.BoxGeometry(4.2,.9,8),mat);body.position.set(x,.95,z);body.castShadow=body.receiveShadow=true;group.add(body);
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(3.7,1.15,3.8),new THREE.MeshStandardMaterial({color,metalness:.42,roughness:.5}));cabin.position.set(x,1.85,z-.45);cabin.castShadow=true;group.add(cabin);
+ for(const sx of [-1.86,1.86]){
+  for(const sz of [-2.35,2.35]){
+   const tire=new THREE.Mesh(new THREE.CylinderGeometry(.78,.78,.42,24),new THREE.MeshStandardMaterial({color:0x090a09,roughness:.92}));tire.rotation.z=Math.PI/2;tire.position.set(x+sx,.72,z+sz);tire.castShadow=true;group.add(tire);
+   const rim=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.44,10),new THREE.MeshStandardMaterial({color:0x5a605c,metalness:.8,roughness:.28}));rim.rotation.z=Math.PI/2;rim.position.copy(tire.position);group.add(rim);
+  }
  }
- return body;
+ for(const sz of [-3.55,3.55]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(1.05,.28,.12),new THREE.MeshStandardMaterial({color:0x9f9a72,emissive:0xc69b50,emissiveIntensity:.15,roughness:.3}));lamp.position.set(x,1.05,z+sz);group.add(lamp)}
+ const hood=new THREE.Mesh(new THREE.BoxGeometry(3.8,.12,1.7),new THREE.MeshStandardMaterial({color,metalness:.5,roughness:.5}));hood.position.set(x,1.45,z+2.55);hood.rotation.x=-.06;hood.castShadow=true;group.add(hood);
+ for(const sx of [-1.55,1.55]){const glass=new THREE.Mesh(new THREE.BoxGeometry(.08,.75,1.75),new THREE.MeshStandardMaterial({color:0x1a2626,metalness:.55,roughness:.12}));glass.position.set(x+sx,1.88,z-.45);group.add(glass)}
+ return group;
 }
 vehicle(-8,-12,0x4b4d45);vehicle(9,-26,0x313936);vehicle(-7,-48,0x5a594f);
 
@@ -73,16 +102,35 @@ const smoke=[];
 function addSmoke(x,y,z){for(let i=0;i<16;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.35+Math.random()*.8,8,6),new THREE.MeshStandardMaterial({color:0x3b403e,transparent:true,opacity:.12,depthWrite:false,roughness:1}));s.position.set(x+(Math.random()-.5)*2,y+Math.random()*4,z+(Math.random()-.5)*2);scene.add(s);smoke.push(s)}}addSmoke(-11,1,-35);
 
 // detailed M4 viewmodel
-const gun=new THREE.Group();const gunMetal=new THREE.MeshStandardMaterial({color:0x292d2b,metalness:.75,roughness:.28});
+const gun=new THREE.Group();const gunMetal=new THREE.MeshStandardMaterial({color:0x222624,metalness:.82,roughness:.23});
+const gunPoly=new THREE.MeshStandardMaterial({color:0x343936,metalness:.12,roughness:.62});
 function gbox(w,h,d,x,y,z,mat=gunMetal){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;gun.add(m);return m}
-gbox(.22,.18,1.25,.25,-.18,-.72);gbox(.12,.12,.9,.25,-.03,-1.35);gbox(.08,.14,.32,.25,.02,-1.84);gbox(.13,.1,.18,.25,.1,-.4);gbox(.28,.32,.12,.25,-.35,-.75);gbox(.25,.2,.8,.25,-.18,-.2);gbox(.08,.15,.65,.25,-.52,-.95); // sight module
-gbox(.08,.14,.8,.25,.04,-.72,new THREE.MeshStandardMaterial({color:0x151817,metalness:.5,roughness:.35}));
+gbox(.24,.16,1.35,.25,-.18,-.72);gbox(.12,.11,1.05,.25,-.04,-1.42);gbox(.09,.14,.38,.25,.02,-1.91);gbox(.18,.22,.16,.25,.12,-.48);
+gbox(.22,.32,.58,.25,-.36,-.63,gunPoly);gbox(.25,.12,.82,.25,-.21,-.12,gunPoly);
+for(let i=0;i<7;i++)gbox(.105,.025,.035,.25,.048,-.52-i*.12,gunMetal);
+const handguard=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.72,12),gunPoly);handguard.rotation.x=Math.PI/2;handguard.position.set(.25,-.11,-1.22);gun.add(handguard);
+const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.48,10),gunMetal);barrel.rotation.x=Math.PI/2;barrel.position.set(.25,-.04,-1.92);gun.add(barrel);
+const sight=new THREE.Mesh(new THREE.BoxGeometry(.16,.12,.12),gunPoly);sight.position.set(.25,.15,-.95);gun.add(sight);const lens=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.025,16),new THREE.MeshStandardMaterial({color:0x31474a,metalness:.7,roughness:.12,emissive:0x203b40,emissiveIntensity:.2}));lens.rotation.z=Math.PI/2;lens.position.set(.25,.15,-.895);gun.add(lens);
 const laser=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.18,12),gunMetal);laser.rotation.x=Math.PI/2;laser.position.set(.46,-.18,-.9);gun.add(laser);
 camera.add(gun);scene.add(camera);gun.position.set(.42,-.38,-.25);
 
 // enemy soldiers
-const enemies=[];const enemyMat=new THREE.MeshStandardMaterial({color:0x222b27,roughness:.72});
-function spawnEnemy(){const e=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(.65,1.2,.42),enemyMat);body.position.y=1.25;body.castShadow=true;e.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.25,12,8),new THREE.MeshStandardMaterial({color:0x6b6559,roughness:.8}));head.position.y=2.05;head.castShadow=true;e.add(head);const helm=new THREE.Mesh(new THREE.SphereGeometry(.28,12,6,0,Math.PI*2,0,Math.PI*.58),new THREE.MeshBasicMaterial({color:0x20251f}));helm.position.y=2.12;e.add(helm);const gunE=gbox?null:null;const rifle=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,1.1),gunMetal);rifle.position.set(.35,1.35,.25);rifle.rotation.x=-.1;e.add(rifle);e.position.set((Math.random()-.5)*20,0,-20-Math.random()*45);e.userData={hp:3,phase:Math.random()*6,hit:0};scene.add(e);enemies.push(e)}
+const enemies=[];const enemyMat=new THREE.MeshStandardMaterial({color:0x252d29,roughness:.68});
+const armorMat=new THREE.MeshStandardMaterial({color:0x343c37,roughness:.55,metalness:.12});
+function spawnEnemy(){
+ const e=new THREE.Group();
+ const legs=new THREE.Group();
+ for(const sx of [-.22,.22]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.11,.62,4,8),enemyMat);leg.position.set(sx,.55,0);leg.castShadow=true;legs.add(leg)}e.add(legs);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(.72,1.05,.44),enemyMat);body.position.y=1.38;body.castShadow=true;e.add(body);
+ const vest=new THREE.Mesh(new THREE.BoxGeometry(.82,.75,.18),armorMat);vest.position.set(0,1.42,.27);vest.castShadow=true;e.add(vest);
+ for(let i=0;i<3;i++){const pouch=new THREE.Mesh(new THREE.BoxGeometry(.16,.18,.08),armorMat);pouch.position.set(-.24+i*.24,1.26,.39);e.add(pouch)}
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.25,16,10),new THREE.MeshStandardMaterial({color:0x7b705f,roughness:.78}));head.position.y=2.12;head.castShadow=true;e.add(head);
+ const helm=new THREE.Mesh(new THREE.SphereGeometry(.29,16,8,0,Math.PI*2,0,Math.PI*.58),new THREE.MeshStandardMaterial({color:0x1d241f,roughness:.65,metalness:.18}));helm.position.y=2.18;helm.castShadow=true;e.add(helm);
+ for(const sx of [-.36,.36]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.68,4,8),enemyMat);arm.position.set(sx,1.38,.12);arm.rotation.z=sx<0?.42:-.42;arm.castShadow=true;e.add(arm)}
+ const rifle=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,1.1),gunMetal);rifle.position.set(.38,1.38,.28);rifle.rotation.x=-.1;rifle.castShadow=true;e.add(rifle);
+ const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.55,10),gunMetal);barrel.position.set(.38,1.38,.88);barrel.rotation.x=Math.PI/2;e.add(barrel);
+ e.position.set((Math.random()-.5)*20,0,-20-Math.random()*45);e.userData={hp:3,phase:Math.random()*6,hit:0};scene.add(e);enemies.push(e)
+}
 for(let i=0;i<7;i++)spawnEnemy();
 
 let keys={},aimX=0,aimY=0,ammo=30,reserve=180,kills=0,hp=100,reloading=false,lastShot=0,mouseDown=false,shootRequested=false;
