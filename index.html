@@ -74,6 +74,27 @@ sand(-10,-4,-.08);sand(8,-36,.04);sand(-11,-61,.12);
 
 for(const z of [-18,-39,5,-63]){const poleMat=new THREE.MeshStandardMaterial({color:0x242925,metalness:.7,roughness:.35});box(.13,7,.13,-15,3.5,z,poleMat);const bulb=new THREE.PointLight(0xffb369,4.5,16,2);bulb.position.set(-14,6.8,z);scene.add(bulb);box(1.7,.16,.55,-14,6.7,z,new THREE.MeshStandardMaterial({color:0x343932,emissive:0xffaa55,emissiveIntensity:.12,metalness:.6,roughness:.3}))}
 
+// Dense environmental modeling: containers, checkpoint barriers, power infrastructure and roadside cover
+const darkSteel=new THREE.MeshStandardMaterial({color:0x252b28,metalness:.72,roughness:.42});
+const rustSteel=new THREE.MeshStandardMaterial({color:0x65483a,metalness:.58,roughness:.62});
+const hazard=new THREE.MeshStandardMaterial({color:0xc69b3d,roughness:.75});
+function addContainer(x,z,rot=0,color=0x3d4e48){const m=new THREE.MeshStandardMaterial({color,metalness:.48,roughness:.55});box(6.1,2.55,2.35,x,1.28,z,m,0,rot,0);for(let i=-2;i<=2;i++)box(.08,2.62,.12,x+i*1.15*Math.cos(rot),1.28,z+i*1.15*Math.sin(rot),darkSteel,0,rot,0);box(.09,2.55,.12,x-3.02*Math.cos(rot),1.28,z-3.02*Math.sin(rot),darkSteel,0,rot,0)}
+addContainer(-12,-22,.08,0x40534d);addContainer(12,-57,-.12,0x5a5949);addContainer(-11,-67,.03,0x4b4438);
+
+// Detailed building facades and rooftop equipment
+for(let i=0;i<24;i++){const z=-76+i*7.4,side=i%2?-1:1,x=side*(16+Math.random()*5),w=7+Math.random()*4,h=9+Math.random()*14,d=8+Math.random()*4;box(w,h,d,x,h/2,z,wallMat,0,(side<0?.02:-.02),0);box(w+.8,.38,d+.25,x,h+.12,z,darkSteel);box(.18,1.9,d+.35,x-side*(w/2+.48),h+.9,z,darkSteel);if(i%2===0){box(1.5,.8,1.8,x-side*.8,h+.55,z-.8,rustSteel);box(.12,2.8,.12,x+side*1.5,h+1.5,z+.3,darkSteel)}for(let yy=2.2;yy<h-1;yy+=3)for(let xx=-w/2+1.1;xx<w/2-.8;xx+=2.2)if(Math.random()<.68){const win=new THREE.Mesh(new THREE.BoxGeometry(1.12,1.25,.08),new THREE.MeshStandardMaterial({color:Math.random()<.18?0x9a895f:0x17201f,roughness:.2,metalness:.35,emissive:Math.random()<.12?0x78623c:0x000000,emissiveIntensity:.12}));win.position.set(x-side*(w/2+.01),yy,z+xx);win.rotation.y=side>0?Math.PI/2:-Math.PI/2;scene.add(win)}if(i%4===0)box(w+.6,.45,.35,x,h+.12,z+d/2+.2,new THREE.MeshStandardMaterial({color:0x4b5049,roughness:.75}))}
+
+// Barriers, utility poles, overhead cables and road drainage
+for(let z=-8;z>-74;z-=14)for(const sx of [-5.5,5.5]){box(2.6,1.05,.55,sx,.53,z,rustSteel);box(.38,.75,.62,sx-1.12,1.15,z,hazard);box(.38,.75,.62,sx+1.12,1.15,z,hazard)}
+for(const z of [-25,-46,-68]){for(const x of [-14.5,14.5]){box(.14,8.4,.14,x,4.2,z,darkSteel);box(3,.12,.12,x,7.8,z,darkSteel);for(const dx of [-1.25,1.25]){const ins=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.35,8),new THREE.MeshStandardMaterial({color:0x4f594e,roughness:.35}));ins.position.set(x+dx,8,z);scene.add(ins)}}const cableMat=new THREE.LineBasicMaterial({color:0x151915,transparent:true,opacity:.8});for(const dx of [-1.25,1.25])scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-14.5+dx,8,z),new THREE.Vector3(0,7.2,z),new THREE.Vector3(14.5+dx,8,z)]),cableMat))}
+for(let z=18;z>-84;z-=7)box(.12,.018,3.5,0,.025,z,new THREE.MeshStandardMaterial({color:0x9da28d,roughness:.8}));
+for(let z=-12;z>-76;z-=16){box(6,.06,.16,-12,.05,z,darkSteel);for(let i=0;i<5;i++)box(.07,.08,1.8,-12,.09,z-1+i*.38,darkSteel)}
+
+// Supply crates and dry roadside vegetation
+function crate(x,z){const mat=new THREE.MeshStandardMaterial({color:0x665c43,roughness:.82});box(1.7,1.35,1.7,x,.68,z,mat);for(const yy of [.18,1.18])box(1.78,.09,1.78,x,yy,z,darkSteel);for(const xx of [-.75,.75])box(.09,1.42,1.78,x+xx,.68,z,darkSteel)}
+crate(-7,-18);crate(-8.8,-19.3);crate(9,-26);crate(11,-27.2);crate(-10,-54);crate(7,-71);
+for(let i=0;i<90;i++){const side=i%2?-1:1,x=side*(14+Math.random()*10),z=-80+Math.random()*108;if(Math.random()<.7){const stalk=new THREE.Mesh(new THREE.CylinderGeometry(.018,.035,.3+Math.random()*1.1,5),new THREE.MeshStandardMaterial({color:0x5f6243,roughness:1}));stalk.position.set(x,.2+stalk.geometry.parameters.height/2,z);stalk.rotation.z=(Math.random()-.5)*.35;stalk.castShadow=true;scene.add(stalk)}}
+
 // Battlefield debris and smoke plumes
 for(let i=0;i<180;i++){const d=new THREE.Mesh(new THREE.IcosahedronGeometry(.05+Math.random()*.13,0),new THREE.MeshStandardMaterial({color:0x777368,roughness:.95}));d.position.set((Math.random()-.5)*29,.08,-82+Math.random()*112);d.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);d.castShadow=true;scene.add(d)}
 const smoke=[];for(let k=0;k<2;k++)for(let i=0;i<18;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.35+Math.random()*.65,8,6),new THREE.MeshStandardMaterial({color:k?0x444946:0x363a37,transparent:true,opacity:.12,depthWrite:false}));s.position.set(k?-11:10,1+Math.random()*5,k?-31:-48);scene.add(s);smoke.push(s)}
